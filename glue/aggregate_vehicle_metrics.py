@@ -1,7 +1,6 @@
 import sys
 import json
-import time
-from datetime import datetime, timedelta
+from datetime import datetime
 import boto3
 from pyspark.sql import SparkSession, functions as F
 from pyspark.sql.types import StructType, StructField, StringType, LongType, IntegerType
@@ -13,7 +12,7 @@ INPUT_QUEUE_URL = args['INPUT_QUEUE_URL']
 OUTPUT_QUEUE_URL = args['OUTPUT_QUEUE_URL']
 
 # --- SPARK SESSION ---
-spark = SparkSession.builder.appName("VINMetricsGlueJob_916").getOrCreate()
+spark = SparkSession.builder.appName("VehicleMetricsAggregation").getOrCreate()
 
 # --- SCHEMA ---
 schema = StructType([
@@ -25,7 +24,7 @@ schema = StructType([
 ])
 
 # --- CLIENT SQS ---
-sqs_client = boto3.client("sqs", region_name='eu-central-1')
+sqs_client = boto3.client("sqs")
 
 # --- HELPER FUNCTIONS ---
 def receive_messages(queue_url, max_messages=10):

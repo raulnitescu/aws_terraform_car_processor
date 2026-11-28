@@ -1,92 +1,37 @@
-ACN Internship Glue + Lambda Project - Terraform Setup
+# Vehicle Data Pipeline
 
+Terraform provisions an AWS vehicle-event pipeline with scheduled event generation, SQS queues, Lambda functions, and AWS Glue jobs. The metrics writer stores aggregated results in an existing Apache Iceberg table.
 
+## Architecture
 
-Overview
+1. EventBridge invokes the vehicle-event generator Lambda every minute.
+2. The generator publishes vehicle events to the `vehicle_events` SQS queue.
+3. The forwarding Lambda moves events to the ingestion queue.
+4. The metrics aggregation Glue job calculates five-minute, hourly, and daily connection-level metrics.
+5. The Iceberg writer Glue job appends those metrics to the configured catalog table.
 
-This Terraform project sets up:
+Glue scripts are uploaded to an S3 bucket named with the project, AWS account ID, and region. This keeps the bucket name globally unique and stable across Terraform runs.
 
-\- S3 bucket for Glue scripts
+## Configuration
 
-\- Lambda functions (Producer + Consumer)
+Set variables through a `terraform.tfvars` file or the usual `-var` arguments:
 
-\- SQS queues
+| Variable | Default | Description |
+| --- | --- | --- |
+| `project_name` | `vehicle-data-pipeline` | Prefix used for resource names |
+| `environment` | `dev` | Deployment environment |
+| `region` | `eu-central-1` | AWS region |
 
-\- Glue jobs and triggers
+The Glue writer targets `glue_catalog.default.test03`; change `--ICEBERG_TABLE` in `glue.tf` to use another existing table. The Iceberg warehouse location is configured in `glue/write_vehicle_metrics_to_iceberg.py`.
 
-\- IAM roles for Glue and Lambda
+## Deploy
 
+Configure AWS credentials and initialize Terraform:
 
+```shell
+terraform init
+terraform plan
+terraform apply
+```
 
-All resources are tagged automatically:
-
-\- Name = ACN-INTERNSHIP
-
-\- Owner = Nitescu Raul
-
-
-
-How to Customize
-
-1\. S3 Bucket:
-
-&nbsp;  - File: s3.tf
-
-&nbsp;  - Bucket name includes a timestamp for uniqueness. Change only if necessary.
-
-
-
-2\. Glue Jobs:
-
-&nbsp;  - File: glue.tf
-
-&nbsp;  - To modify the Iceberg table, update TABLE\_NAME in Glue scripts:
-
-&nbsp;    Example: TABLE\_NAME = "glue\_catalog.default.my\_custom\_table"
-
-
-
-3\. Lambda Functions:
-
-&nbsp;  - File: lambda.tf
-
-&nbsp;  - Change queue URLs or function names via environment variables or the function\_name field.
-
-
-
-4\. SQS Queues:
-
-&nbsp;  - File: sqs.tf
-
-&nbsp;  - Queue names can be updated if needed.
-
-
-
-Apply Instructions
-
-1\. Initialize Terraform:
-
-&nbsp;  terraform init
-
-2\. Preview changes:
-
-&nbsp;  terraform plan
-
-3\. Apply:
-
-&nbsp;  terraform apply
-
-
-
-Notes
-
-\- AWS CLI must be configured for region eu-central-1
-
-\- Glue IAM role includes AWSGlueConsoleFullAccess
-
-\- S3 bucket names are unique via timestamp
-
-\- All resources inherit tags automatically (Name = ACN-INTERNSHIP, Owner = Nitescu Raul)
-
-
-
+The plan renames several AWS resources to remove the previous numeric suffix and replaces AWS resources whose physical names cannot be updated in place. Review the plan before applying, especially if existing queues contain messages or the S3 bucket contains data. Terraform `moved` blocks preserve the state association for renamed Terraform resources.

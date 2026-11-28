@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.0"
+  required_version = ">= 1.1"
 
   required_providers {
     aws = {
@@ -14,16 +14,10 @@ terraform {
 }
 
 provider "aws" {
-  region = "eu-central-1"
+  region = var.region
 
-  # -----------------------------
-  # Default tags applied to all resources
-  # -----------------------------
   default_tags {
-    tags = {
-      "Name"  = "ACN-INTERNSHIP"
-      "Owner" = "Nitescu Raul"
-    }
+    tags = local.common_tags
   }
 }
 

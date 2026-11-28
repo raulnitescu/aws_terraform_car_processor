@@ -16,7 +16,7 @@ TABLE_NAME = args['ICEBERG_TABLE']
 # Spark + Iceberg config
 # -----------------------------
 conf = SparkConf() \
-    .setAppName("VinMetricsGlueJob_916") \
+    .setAppName("VehicleMetricsIcebergWriter") \
     .set("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions") \
     .set("spark.sql.catalog.glue_catalog", "org.apache.iceberg.spark.SparkCatalog") \
     .set("spark.sql.catalog.glue_catalog.warehouse", "s3://vin-data-iceberg-table-raul/") \
@@ -34,7 +34,7 @@ def ms_to_ts(ms):
 # -----------------------------
 # SQS config
 # -----------------------------
-sqs_client = boto3.client('sqs', region_name='eu-central-1')
+sqs_client = boto3.client("sqs")
 
 # -----------------------------
 # Read ALL messages from SQS
@@ -107,4 +107,4 @@ for msg in all_messages:
         ReceiptHandle=msg['ReceiptHandle']
     )
 
-print(f"Glue Job _916 finished. {len(all_messages)} messages processed and appended to Iceberg table {TABLE_NAME}.")
+print(f"Processed {len(all_messages)} messages and appended them to Iceberg table {TABLE_NAME}.")

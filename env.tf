@@ -2,16 +2,16 @@
 # Environment Variables
 ##############################
 
-variable "project" {
+variable "project_name" {
   type        = string
-  default     = "vin"
-  description = "Project name prefix"
+  default     = "vehicle-data-pipeline"
+  description = "Prefix used to name project resources"
 }
 
-variable "env" {
+variable "environment" {
   type        = string
-  default     = "916"
-  description = "Environment identifier"
+  default     = "dev"
+  description = "Deployment environment"
 }
 
 variable "region" {
@@ -26,7 +26,8 @@ variable "region" {
 ##############################
 locals {
   common_tags = {
-    Project = var.project
-    Env     = var.env
+    Project     = var.project_name
+    Environment = var.environment
+    ManagedBy   = "Terraform"
   }
 }

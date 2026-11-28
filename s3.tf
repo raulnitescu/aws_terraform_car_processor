@@ -1,26 +1,33 @@
-# -----------------------------
-# S3 Bucket for Glue Python scripts
-# -----------------------------
-resource "aws_s3_bucket" "glue_bucket_916" {
-  # The bucket name includes a timestamp to make it unique on each apply
-  bucket        = "vin-glue-scripts-916-${formatdate("YYYYMMDDHHmmss", timestamp())}"
+data "aws_caller_identity" "current" {}
+
+resource "aws_s3_bucket" "glue_scripts" {
+  bucket        = "${var.project_name}-glue-${var.environment}-${data.aws_caller_identity.current.account_id}-${var.region}"
   force_destroy = true
 }
 
-# -----------------------------
-# Upload vin_metrics_916.py to the bucket
-# -----------------------------
-resource "aws_s3_object" "glue_script_metrics_916" {
-  bucket = aws_s3_bucket.glue_bucket_916.id
-  key    = "glue/vin_metrics_916.py"
-  source = "${path.module}/glue/vin_metrics_916.py"
+resource "aws_s3_object" "vehicle_metrics_aggregation_script" {
+  bucket = aws_s3_bucket.glue_scripts.id
+  key    = "glue/aggregate_vehicle_metrics.py"
+  source = "${path.module}/glue/aggregate_vehicle_metrics.py"
 }
 
-# -----------------------------
-# Upload vin_processed_916.py to the bucket
-# -----------------------------
-resource "aws_s3_object" "glue_script_processed_916" {
-  bucket = aws_s3_bucket.glue_bucket_916.id
-  key    = "glue/vin_processed_916.py"
-  source = "${path.module}/glue/vin_processed_916.py"
+resource "aws_s3_object" "iceberg_writer_script" {
+  bucket = aws_s3_bucket.glue_scripts.id
+  key    = "glue/write_vehicle_metrics_to_iceberg.py"
+  source = "${path.module}/glue/write_vehicle_metrics_to_iceberg.py"
+}
+
+moved {
+  from = aws_s3_bucket.glue_bucket_916
+  to   = aws_s3_bucket.glue_scripts
+}
+
+moved {
+  from = aws_s3_object.glue_script_metrics_916
+  to   = aws_s3_object.vehicle_metrics_aggregation_script
+}
+
+moved {
+  from = aws_s3_object.glue_script_processed_916
+  to   = aws_s3_object.iceberg_writer_script
 }
